@@ -1,0 +1,16 @@
+.DS_Store
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+
+# Local signing, provisioning, and credentials
+*.local.xcconfig
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.p8
+*.key
+*.pem
+.env
+.env.*
