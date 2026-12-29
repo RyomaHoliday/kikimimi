@@ -50,6 +50,17 @@ enum Smoke {
         for term in ["会議資料", "みーてぃんぐ", "ニュース", "アプリ", "ＡＩ", "PROJECT", "artificial intelligence"] {
             check(!KeywordRules.isLookupTerm(term), "discard generic vocabulary: \(term)")
         }
+        check(!KeywordRules.isLookupTerm("今日"), "reject everyday time words")
+        let ranked = Keyword.ranked([
+            Keyword(term: "周辺的な語", context: "", priority: 2),
+            Keyword(term: "Kubernetes", context: "", priority: 5),
+            Keyword(term: "kubernetes", context: "", priority: 4),
+            Keyword(term: "中程度の用語", context: "", priority: 3),
+            Keyword(term: "もう一つの用語", context: "", priority: 3)
+        ])
+        check(ranked.map(\.term) == ["Kubernetes", "中程度の用語", "もう一つの用語"],
+              "rank by priority, deduplicate, and cap at three")
+        check(Keyword(term: "x", context: "", priority: 99).priority == 5, "clamp priority")
         check(KeywordRules.isLookupTerm("人工知能学会"), "a specific name can contain a common word")
         check(KeywordRules.isLookupTerm("ポスト構造主義"), "keep specialized terms")
 

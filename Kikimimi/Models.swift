@@ -87,11 +87,35 @@ struct Keyword: Sendable {
     let term: String
     let context: String
     let suggestions: [KeywordSuggestion]
+    /// 1 (low) to 5 (high): how much a listener would benefit from a gloss right now.
+    let priority: Int
+    let category: String
 
-    init(term: String, context: String, alternatives: [String] = []) {
+    init(term: String, context: String, alternatives: [String] = [], priority: Int = 3, category: String = "") {
         self.term = term
         self.context = context
         self.suggestions = KeywordSuggestion.filtered(alternatives, original: term)
+        self.priority = min(5, max(1, priority))
+        self.category = category
+    }
+
+    /// Deduplicate by normalized term (keeping the highest-priority copy), then
+    /// order by priority, preserving extraction order within the same priority.
+    static func ranked(_ keywords: [Keyword], limit: Int = 3) -> [Keyword] {
+        var best: [String: (index: Int, keyword: Keyword)] = [:]
+        for (index, keyword) in keywords.enumerated() {
+            let key = KeywordRules.key(keyword.term)
+            if let existing = best[key], existing.keyword.priority >= keyword.priority { continue }
+            best[key] = (index, keyword)
+        }
+        return best.values
+            .sorted { lhs, rhs in
+                lhs.keyword.priority != rhs.keyword.priority
+                    ? lhs.keyword.priority > rhs.keyword.priority
+                    : lhs.index < rhs.index
+            }
+            .prefix(limit)
+            .map(\.keyword)
     }
 }
 
@@ -350,6 +374,8 @@ enum KeywordRules {
         "プロジェクト", "チーム", "イベント", "ニュース", "商品", "価格", "旅行", "電車",
         "食事", "料理", "レストラン", "お店", "音楽", "映画", "本", "動画", "ゲーム", "アプリ",
         "検索", "スマホ", "パソコン", "インターネット", "ウェブサイト", "ソフトウェア", "人工知能", "AI",
+        "今日", "明日", "昨日", "今週", "来週", "先週", "今年", "来年", "去年", "時間", "天気",
+        "午前", "午後", "朝", "昼", "夜", "週末", "平日", "休日", "最近", "今度", "前回", "次回",
         "meeting", "meetings", "document", "documents", "work", "company", "school", "schedule",
         "report", "team", "project", "data", "system", "service", "event", "news", "restaurant",
         "music", "movie", "movies", "film", "book", "video", "search", "software", "app",
