@@ -213,7 +213,10 @@ final class ConversationSession {
                         if self.phase == .finishing { self.processNext(id: id) }
                     }
                 }
-                guard let terms = try? await LocalModel.extract(from: input.text, language: language),
+                guard let terms = try? await LocalModel.extract(
+                    from: input.text, language: language,
+                    excluding: self.cueList.items.map(\.term)
+                ),
                       self.isCurrent(id) else { return }
                 #if DEBUG
                 Logger(subsystem: Bundle.main.bundleIdentifier ?? "kikimimi", category: "extraction")
